@@ -1,0 +1,120 @@
+# NOTE: run with "docker-compose up --build"
+# first time takes a while because it downloads everything
+
+services:
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - appnet
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+    networks:
+      - appnet
+
+  user-service:
+    build:
+      context: .
+      dockerfile: services/user-service/Dockerfile
+    ports:
+      - "50051:50051"
+    volumes:
+      - user-data:/app/data
+    environment:
+      - JWT_SECRET=mysecret123
+      - DB_PATH=/app/data/users.db
+    networks:
+      - appnet
+
+  item-service:
+    build:
+      context: .
+      dockerfile: services/item-service/Dockerfile
+    ports:
+      - "50052:50052"
+    volumes:
+      - item-data:/app/data
+    depends_on:
+      - kafka
+    environment:
+      - DB_PATH=/app/data/items.db
+      - KAFKA_BROKERS=kafka:29092
+    networks:
+      - appnet
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    depends_on:
+      - kafka
+    environment:
+      - KAFKA_BROKERS=kafka:29092
+    networks:
+      - appnet
+
+  activity-service:
+    build:
+      context: .
+      dockerfile: services/activity-service/Dockerfile
+    container_name: activity-service
+    ports:
+      - "50053:50053"
+    depends_on:
+      - kafka
+    environment:
+      - KAFKA_BROKERS=kafka:29092
+    networks:
+      - appnet
+
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    ports:
+      - "4000:4000"
+    depends_on:
+      - user-service
+      - item-service
+      - activity-service
+    environment:
+      - JWT_SECRET=mysecret123
+      - USER_SERVICE_ADDR=user-service:50051
+      - ITEM_SERVICE_ADDR=item-service:50052
+      - ACTIVITY_SERVICE_ADDR=activity-service:50053
+    networks:
+      - appnet
+
+  frontend:
+    build:
+      context: frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - gateway
+    networks:
+      - appnet
+
+networks:
+  appnet:
+
+volumes:
+  user-data:
+  item-data:

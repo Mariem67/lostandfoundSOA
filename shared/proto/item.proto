@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package item;
+
+service ItemService {
+  rpc PostItem   (PostItemRequest)   returns (PostItemResponse);
+  rpc ListItems  (ListItemsRequest)  returns (ListItemsResponse);
+  rpc ClaimItem  (ClaimItemRequest)  returns (ClaimItemResponse);
+  rpc DeleteItem (DeleteItemRequest) returns (DeleteItemResponse);
+}
+
+// post a lost or found item
+message PostItemRequest {
+  string posted_by = 1; // user_id
+  string type      = 2; // "lost" or "found"
+  string name      = 3; // e.g. "blue backpack"
+  string location  = 4; // e.g. "library 2nd floor"
+  string contact   = 5; // phone or email to reach the poster
+}
+
+message PostItemResponse {
+  bool   ok      = 1;
+  string message = 2;
+  Item   item    = 3;
+}
+
+message ListItemsRequest {
+  string type = 1; // "lost", "found", or "" for all
+}
+
+message ListItemsResponse {
+  bool            ok    = 1;
+  repeated Item   items = 2;
+}
+
+message ClaimItemRequest {
+  string item_id    = 1;
+  string claimed_by = 2; // user_id of person claiming
+}
+
+message ClaimItemResponse {
+  bool   ok      = 1;
+  string message = 2;
+}
+
+message DeleteItemRequest {
+  string item_id    = 1;
+  string user_id    = 2; // only the poster can delete
+}
+
+message DeleteItemResponse {
+  bool   ok      = 1;
+  string message = 2;
+}
+
+message Item {
+  string id         = 1;
+  string posted_by  = 2;
+  string type       = 3;
+  string name       = 4;
+  string location   = 5;
+  string contact    = 6;
+  string status     = 7; // "available" or "claimed"
+  string claimed_by = 8;
+  string created_at = 9;
+}

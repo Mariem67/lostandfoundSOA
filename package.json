@@ -1,0 +1,10 @@
+{
+  "name": "campus-lost-and-found",
+  "version": "1.0.0",
+  "description": "my lost and found project for software architecture class",
+  "private": true,
+  "scripts": {
+    "start": "docker-compose up --build",
+    "stop": "docker-compose down"
+  }
+}

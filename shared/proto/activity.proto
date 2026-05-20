@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package activity;
+
+// the activity service logs all events that happen in the app
+// it reads from kafka and stores them in RxDB (NoSQL)
+// the gateway can then query recent activity via gRPC
+
+service ActivityService {
+  rpc GetRecentActivity (GetActivityRequest)  returns (GetActivityResponse);
+  rpc GetStats          (GetStatsRequest)     returns (GetStatsResponse);
+}
+
+message GetActivityRequest {
+  int32 limit = 1; // how many recent events to return
+}
+
+message GetActivityResponse {
+  bool              ok         = 1;
+  repeated Activity activities = 2;
+}
+
+message Activity {
+  string id         = 1;
+  string event_type = 2; // "item_posted" or "item_claimed"
+  string item_name  = 3;
+  string item_type  = 4; // "lost" or "found"
+  string location   = 5;
+  string user_id    = 6;
+  string created_at = 7;
+}
+
+message GetStatsRequest {}
+
+message GetStatsResponse {
+  bool   ok           = 1;
+  int32  total_posted = 2;
+  int32  total_claimed = 3;
+  int32  lost_count   = 4;
+  int32  found_count  = 5;
+}
